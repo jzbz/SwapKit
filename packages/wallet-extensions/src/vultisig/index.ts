@@ -8,7 +8,6 @@ import {
   SwapKitError,
   type TCLikeChain,
   type UTXOChain,
-  UTXOChains,
   WalletOption,
 } from "@swapkit/helpers";
 
@@ -113,7 +112,7 @@ async function getWalletMethods(chain: (typeof VULTISIG_SUPPORTED_CHAINS)[number
       return prepareNetworkSwitchCosmos({ chain, provider, toolbox: { ...toolbox, transfer: walletTransfer } });
     })
 
-    .with(...UTXOChains, async () => {
+    .with(Chain.Bitcoin, Chain.BitcoinCash, Chain.Dash, Chain.Dogecoin, Chain.Litecoin, Chain.Zcash, async () => {
       const { getUtxoToolbox } = await import("@swapkit/toolboxes/utxo");
       const toolbox = await getUtxoToolbox(chain as UTXOChain);
       return { ...toolbox, transfer: walletTransfer };

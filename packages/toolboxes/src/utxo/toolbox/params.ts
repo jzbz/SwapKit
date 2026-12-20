@@ -7,6 +7,7 @@ import type { ZcashPsbt } from "@bitgo/utxo-lib/dist/src/bitgo";
 import { Chain, type ChainSigner } from "@swapkit/helpers";
 import type { Psbt } from "bitcoinjs-lib";
 import type { TransactionBuilderType, TransactionType, UTXOType } from "../types";
+import type { DecredSigner } from "./decred";
 
 export type UtxoToolboxParams = {
   [Chain.BitcoinCash]: { signer: ChainSigner<{ builder: TransactionBuilderType; utxos: UTXOType[] }, TransactionType> };
@@ -14,5 +15,6 @@ export type UtxoToolboxParams = {
   [Chain.Dogecoin]: { signer: ChainSigner<Psbt, Psbt> };
   [Chain.Litecoin]: { signer: ChainSigner<Psbt, Psbt> };
   [Chain.Dash]: { signer: ChainSigner<Psbt, Psbt> };
+  [Chain.Decred]: { signer?: DecredSigner; apiUrls?: readonly string[] };
   [Chain.Zcash]: { signer?: ChainSigner<ZcashPsbt, ZcashPsbt> };
 };

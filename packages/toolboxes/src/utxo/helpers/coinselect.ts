@@ -22,6 +22,8 @@ export function getDustThreshold(chain: UTXOChain) {
       return 100000;
     case Chain.Zcash:
       return 546;
+    case Chain.Decred:
+      return 6030;
     default:
       throw new SwapKitError("toolbox_utxo_not_supported", { chain });
   }

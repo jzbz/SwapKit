@@ -36,7 +36,7 @@ describe("Explorer URLs", () => {
   });
 
   describe("UTXOChains", () => {
-    for (const chain of UTXOChains.filter((c) => c !== Chain.Dash)) {
+    for (const chain of UTXOChains.filter((c) => c !== Chain.Dash && c !== Chain.Decred)) {
       test(`getExplorerTxUrl returns correct URL for ${chain}`, () => {
         expect(getExplorerTxUrl({ chain, txHash: "0x123456789" })).toBe(
           `${getChainConfig(chain).explorerUrl}/transaction/0x123456789`,
@@ -47,6 +47,15 @@ describe("Explorer URLs", () => {
         );
       });
     }
+
+    test("getExplorerTxUrl returns correct URL for Decred", () => {
+      expect(getExplorerTxUrl({ chain: Chain.Decred, txHash: "ABCDEF1234" })).toBe(
+        `${getChainConfig(Chain.Decred).explorerUrl}/tx/abcdef1234`,
+      );
+      expect(getExplorerAddressUrl({ address: "Dso5BhFYjnymYwAzsCDEUENmmh7Y9TA4FM7", chain: Chain.Decred })).toBe(
+        `${getChainConfig(Chain.Decred).explorerUrl}/address/Dso5BhFYjnymYwAzsCDEUENmmh7Y9TA4FM7`,
+      );
+    });
   });
 
   describe("Solana", () => {

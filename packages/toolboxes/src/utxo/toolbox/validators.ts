@@ -1,5 +1,6 @@
 import { networks, address as zcashAddress } from "@bitgo/utxo-lib";
 import bs58check from "bs58check";
+import { mainnet as dcrMainnet, isValidAddress as isValidDcrAddress } from "dcr-ts";
 import { UtxoNetwork as bchNetwork, detectAddressNetwork, isValidAddress } from "../helpers";
 
 export function stripPrefix(address: string) {
@@ -33,4 +34,8 @@ export function validateZcashAddress(address: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function validateDecredAddress(address: string): boolean {
+  return isValidDcrAddress(address, dcrMainnet);
 }

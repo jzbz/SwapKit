@@ -97,6 +97,7 @@ export function getFeeEstimator<T extends keyof CreateTransactionParams>(chain: 
         Chain.BitcoinCash,
         Chain.Dogecoin,
         Chain.Dash,
+        Chain.Decred,
         Chain.Litecoin,
         Chain.Polkadot,
         Chain.Solana,

@@ -81,11 +81,25 @@ const ZEC = createChain({
   type,
 });
 
-export const UTXOChainConfigs = [BTC, BCH, LTC, DOGE, DASH, ZEC] as const;
+const DCR = createChain({
+  baseDecimal: 8,
+  blockTime: 300,
+  chain: Chain.Decred,
+  chainId: ChainId.Decred,
+  explorerUrl: "https://data.dcr.pw",
+  name: "Decred",
+  nativeCurrency: "DCR",
+  networkDerivationPath: [44, 42, 0, 0, 0],
+  rpcUrls: ["https://data.dcr.pw", "https://dcrdata.org"],
+  type,
+});
+
+export const UTXOChainConfigs = [BTC, BCH, LTC, DOGE, DASH, ZEC, DCR] as const;
 export const UTXOChains = [
   Chain.Bitcoin,
   Chain.BitcoinCash,
   Chain.Dash,
+  Chain.Decred,
   Chain.Dogecoin,
   Chain.Litecoin,
   Chain.Zcash,

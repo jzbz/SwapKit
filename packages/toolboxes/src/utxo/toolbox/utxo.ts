@@ -34,9 +34,9 @@ import {
 } from "../helpers";
 import type { BchECPair, TargetOutput, UTXOBuildTxParams, UTXOTransferParams, UTXOType } from "../types";
 import type { UtxoToolboxParams } from "./params";
-import { bchValidateAddress, validateZcashAddress } from "./validators";
+import { bchValidateAddress, validateDecredAddress, validateZcashAddress } from "./validators";
 
-export const nonSegwitChains: UTXOChain[] = [Chain.Dash, Chain.Dogecoin, Chain.Zcash, Chain.BitcoinCash];
+export const nonSegwitChains: UTXOChain[] = [Chain.Dash, Chain.Decred, Chain.Dogecoin, Chain.Zcash, Chain.BitcoinCash];
 
 export function addInputsAndOutputs({
   inputs,
@@ -122,6 +122,10 @@ export async function getUTXOAddressValidator() {
   return function validateAddress({ address, chain }: { address: string; chain: UTXOChain }) {
     if (chain === Chain.BitcoinCash) {
       return bchValidateAddress(address);
+    }
+
+    if (chain === Chain.Decred) {
+      return validateDecredAddress(address);
     }
 
     if (chain === Chain.Zcash) {
@@ -298,6 +302,7 @@ type CreateKeysForPathReturnType = {
   [Chain.BitcoinCash]: BchECPair;
   [Chain.Bitcoin]: ECPairInterface;
   [Chain.Dash]: ECPairInterface;
+  [Chain.Decred]: ECPairInterface;
   [Chain.Dogecoin]: ECPairInterface;
   [Chain.Litecoin]: ECPairInterface;
   [Chain.Zcash]: ECPairInterface;

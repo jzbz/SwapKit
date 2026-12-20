@@ -94,7 +94,15 @@ export const getScriptTypeForAddress = (address: string) => {
     // Zcash transparent addresses
     address.startsWith("t1") ||
     address.startsWith("t3") ||
-    address.startsWith("tm")
+    address.startsWith("tm") ||
+    // Decred addresses (BLAKE-256 Base58Check)
+    address.startsWith("Ds") ||
+    address.startsWith("Dc") ||
+    address.startsWith("Dk") ||
+    address.startsWith("De") ||
+    address.startsWith("DS") ||
+    address.startsWith("Ts") ||
+    address.startsWith("Tc")
   ) {
     return UTXOScriptType.P2PKH;
   }

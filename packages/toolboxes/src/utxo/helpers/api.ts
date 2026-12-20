@@ -73,6 +73,8 @@ function getDefaultTxFeeByChain(chain: Chain) {
       return 1;
     case Chain.Zcash:
       return 1;
+    case Chain.Decred:
+      return 10;
     default:
       return 2;
   }
@@ -289,7 +291,188 @@ async function getUtxos({
   return results;
 }
 
+const DECRED_INSIGHT_URLS = ["https://data.dcr.pw", "https://dcrdata.org"] as const;
+
+type DecredInsightAddr = {
+  balance?: number;
+  balanceSat?: number;
+  unconfirmedBalance?: number;
+  unconfirmedBalanceSat?: number;
+  txApperances?: number;
+};
+
+type DecredInsightUtxo = {
+  txid: string;
+  vout: number;
+  scriptPubKey?: string;
+  amount?: number;
+  atoms?: number;
+  satoshis?: number;
+  height?: number;
+  confirmations?: number;
+};
+
+async function decredInsightRequest<T>(
+  path: string,
+  method: "get" | "post" = "get",
+  body?: string,
+  urls: readonly string[] = DECRED_INSIGHT_URLS,
+): Promise<T> {
+  let lastError: unknown;
+  for (const base of urls) {
+    const url = `${base.replace(/\/+$/, "")}${path}`;
+    try {
+      if (method === "post") {
+        return await RequestClient.post<T>(url, { body, headers: { "Content-Type": "application/json" } });
+      }
+      return await RequestClient.get<T>(url);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error
+    ? lastError
+    : new SwapKitError("toolbox_utxo_api_error", { error: `All Decred Insight endpoints failed for ${path}` });
+}
+
+export function createDecredUtxoApi(urls: readonly string[] = DECRED_INSIGHT_URLS) {
+  async function getDecredUtxos({
+    address,
+    targetValue,
+  }: {
+    address: string;
+    fetchTxHex?: boolean;
+    targetValue?: number;
+  }) {
+    if (!address) throw new SwapKitError("toolbox_utxo_invalid_params", { error: "Address is required" });
+    const items = await decredInsightRequest<DecredInsightUtxo[]>(
+      `/insight/api/addr/${encodeURIComponent(address)}/utxo`,
+      "get",
+      undefined,
+      urls,
+    );
+    if (!Array.isArray(items)) return [];
+
+    const mapped = items
+      .map((item) => {
+        const value =
+          typeof item.atoms === "number"
+            ? Math.round(item.atoms)
+            : typeof item.satoshis === "number"
+              ? Math.round(item.satoshis)
+              : Math.round((item.amount || 0) * 1e8);
+        return {
+          address,
+          hash: item.txid,
+          index: item.vout,
+          txHex: undefined as string | undefined,
+          value,
+          witnessUtxo: { script: Buffer.from(item.scriptPubKey || "", "hex"), value },
+        };
+      })
+      .filter((u) => Boolean(u.hash) && Number.isInteger(u.index) && u.value > 0)
+      .sort((a, b) => b.value - a.value);
+
+    if (targetValue) {
+      const selected = [];
+      let sum = 0;
+      for (const utxo of mapped) {
+        selected.push(utxo);
+        sum += utxo.value;
+        if (sum >= targetValue) break;
+      }
+      return selected;
+    }
+    return mapped;
+  }
+
+  return {
+    broadcastTx: async (txHash: string) => {
+      const resp = await decredInsightRequest<{ txid?: string }>(
+        "/insight/api/tx/send",
+        "post",
+        JSON.stringify({ rawtx: txHash }),
+        urls,
+      );
+      if (!resp?.txid) {
+        throw new SwapKitError("toolbox_utxo_broadcast_failed", { error: "Decred broadcast response missing txid" });
+      }
+      return resp.txid;
+    },
+    getAddressData: async (address: string) => {
+      const [addrInfo, utxos] = await Promise.all([
+        decredInsightRequest<DecredInsightAddr>(
+          `/insight/api/addr/${encodeURIComponent(address)}`,
+          "get",
+          undefined,
+          urls,
+        ),
+        getDecredUtxos({ address, fetchTxHex: false }),
+      ]);
+      const balance =
+        (typeof addrInfo.balanceSat === "number"
+          ? Math.round(addrInfo.balanceSat)
+          : Math.round((addrInfo.balance || 0) * 1e8)) +
+        (typeof addrInfo.unconfirmedBalanceSat === "number"
+          ? Math.round(addrInfo.unconfirmedBalanceSat)
+          : Math.round((addrInfo.unconfirmedBalance || 0) * 1e8));
+      return {
+        address: { balance, transaction_count: addrInfo.txApperances || 0 },
+        utxo: utxos.map((u) => ({ block_id: 1, index: u.index, transaction_hash: u.hash, value: u.value })),
+      } as unknown as BlockchairAddressResponse[string];
+    },
+    getBalance: async (address: string) => {
+      const addrInfo = await decredInsightRequest<DecredInsightAddr>(
+        `/insight/api/addr/${encodeURIComponent(address)}`,
+        "get",
+        undefined,
+        urls,
+      );
+      const confirmed =
+        typeof addrInfo.balanceSat === "number"
+          ? Math.round(addrInfo.balanceSat)
+          : Math.round((addrInfo.balance || 0) * 1e8);
+      const unconfirmed =
+        typeof addrInfo.unconfirmedBalanceSat === "number"
+          ? Math.round(addrInfo.unconfirmedBalanceSat)
+          : Math.round((addrInfo.unconfirmedBalance || 0) * 1e8);
+      return confirmed + unconfirmed;
+    },
+    getRawTx: async (txHash: string) => {
+      const resp = await decredInsightRequest<{ rawtx?: string }>(
+        `/insight/api/rawtx/${encodeURIComponent(txHash)}`,
+        "get",
+        undefined,
+        urls,
+      );
+      return resp?.rawtx || "";
+    },
+    getSuggestedTxFee: async () => {
+      try {
+        const resp = await decredInsightRequest<Record<string, number>>(
+          "/insight/api/utils/estimatefee?nbBlocks=6",
+          "get",
+          undefined,
+          urls,
+        );
+        const rawDcrPerKb = resp?.["6"] ?? resp?.["2"] ?? Object.values(resp || {})[0];
+        if (typeof rawDcrPerKb === "number" && Number.isFinite(rawDcrPerKb) && rawDcrPerKb > 0) {
+          return Math.max(10, Math.ceil((rawDcrPerKb * 1e8) / 1000));
+        }
+        return 10;
+      } catch {
+        return 10;
+      }
+    },
+    getUtxos: getDecredUtxos,
+  };
+}
+
 export function getUtxoApi(chain: UTXOChain) {
+  if (chain === Chain.Decred) {
+    return createDecredUtxoApi();
+  }
+
   const apiKey = SKConfig.get("apiKeys").blockchair || "";
 
   warnOnce({

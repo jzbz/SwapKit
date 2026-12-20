@@ -15,7 +15,11 @@ export function getExplorerTxUrl({ chain, txHash }: { txHash: string; chain: Cha
       ...SubstrateChains,
       () => `${explorerUrl}/tx/${txHash.startsWith("0x") ? txHash : `0x${txHash}`}`,
     )
-    .with(...UTXOChains, Chain.Radix, Chain.Tron, () => `${explorerUrl}/transaction/${txHash.toLowerCase()}`)
+    .with(...UTXOChains, Chain.Radix, Chain.Tron, (c) =>
+      c === Chain.Decred
+        ? `${explorerUrl}/tx/${txHash.toLowerCase()}`
+        : `${explorerUrl}/transaction/${txHash.toLowerCase()}`,
+    )
     .with(Chain.Near, () => `${explorerUrl}/txns/${txHash}`)
     .with(Chain.Ripple, () => `${explorerUrl}/transactions/${txHash}`)
     .with(Chain.Sui, () => `${explorerUrl}/txblock/${txHash}`)

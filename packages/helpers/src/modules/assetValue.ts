@@ -308,7 +308,7 @@ export function getMinAmountByChain(chain: Chain) {
   const asset = AssetValue.from({ chain });
 
   return match(chain)
-    .with(Chain.Bitcoin, Chain.Litecoin, Chain.BitcoinCash, Chain.Dash, () => asset.set(0.00010001))
+    .with(Chain.Bitcoin, Chain.Litecoin, Chain.BitcoinCash, Chain.Dash, Chain.Decred, () => asset.set(0.00010001))
     .with(Chain.Dogecoin, () => asset.set(1.00000001))
     .with(Chain.Avalanche, Chain.Ethereum, Chain.Arbitrum, Chain.BinanceSmartChain, () => asset.set(0.00000001))
     .with(Chain.THORChain, Chain.Maya, () => asset.set(0))

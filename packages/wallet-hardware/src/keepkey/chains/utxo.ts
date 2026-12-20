@@ -28,7 +28,7 @@ export async function utxoWalletMethods({
   derivationPath,
 }: {
   sdk: KeepKeySdk;
-  chain: Exclude<UTXOChain, typeof Chain.Zcash>;
+  chain: Exclude<UTXOChain, typeof Chain.Zcash | typeof Chain.Decred>;
   derivationPath?: DerivationPathArray;
 }): Promise<
   UTXOToolboxes[UTXOChain] & {
