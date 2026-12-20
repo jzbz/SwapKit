@@ -168,4 +168,34 @@ describe("UTXO Toolbox Decred Integration", () => {
       postSpy.mockRestore();
     }
   });
+
+  it("should fetch balance via Decred Insight API with primary->secondary failover", async () => {
+    const toolbox = await getUtxoToolbox(Chain.Decred);
+    const addr = "Dso5BhFYjnymYwAzsCDEUENmmh7Y9TA4FM7";
+    const getSpy = spyOn(RequestClient, "get").mockImplementation((url: string | URL) => {
+      const s = String(url);
+      if (s.startsWith("https://data.dcr.pw/insight/api/addr/")) {
+        return Promise.reject(new Error("primary down"));
+      }
+      if (s.startsWith("https://dcrdata.org/insight/api/addr/")) {
+        return Promise.resolve({
+          addrStr: addr,
+          balance: 12.3456789,
+          balanceSat: 1_234_567_890,
+          unconfirmedBalance: 0,
+          unconfirmedBalanceSat: 0,
+        } as any);
+      }
+      return Promise.reject(new Error(`Unexpected GET ${s}`));
+    });
+
+    try {
+      const balances = await toolbox.getBalance(addr);
+      expect(balances).toHaveLength(1);
+      expect(balances[0]?.chain).toBe(Chain.Decred);
+      expect(balances[0]?.getBaseValue("string")).toBe("1234567890");
+    } finally {
+      getSpy.mockRestore();
+    }
+  });
 });

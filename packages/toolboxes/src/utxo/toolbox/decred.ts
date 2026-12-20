@@ -25,7 +25,6 @@ import {
   TxTree,
 } from "dcr-ts";
 import { match, P } from "ts-pattern";
-import { getBalance } from "../../utils";
 import { createDecredUtxoApi, getDustThreshold, getUtxoApi } from "../helpers";
 import type { TargetOutput, UTXOBuildTxParams, UTXOTransferParams, UTXOType } from "../types";
 import { validateDecredAddress } from "./validators";
@@ -316,6 +315,11 @@ export async function createDecredToolbox(
     return createKeysForPath({ derivationPath, phrase }).toWIF();
   }
 
+  async function getDecredBalance(address: string) {
+    const balanceAtoms = await api.getBalance(address);
+    return [AssetValue.from({ chain: Chain.Decred, fromBaseDecimal: 8, value: balanceAtoms })];
+  }
+
   return {
     broadcastTx: (txHex: string) => api.broadcastTx(txHex),
     createKeysForPath,
@@ -323,7 +327,7 @@ export async function createDecredToolbox(
     estimateMaxSendableAmount,
     estimateTransactionFee,
     getAddress: () => Promise.resolve(signer?.getAddress()),
-    getBalance: getBalance(Chain.Decred),
+    getBalance: getDecredBalance,
     getFeeRates,
     getPrivateKeyFromMnemonic,
     transfer,
